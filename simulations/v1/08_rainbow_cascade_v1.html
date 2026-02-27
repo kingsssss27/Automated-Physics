@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulation 08 - Rainbow Cascade</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: #FFF5F0;
+      /* warm coral white */
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    body.rotated canvas {
+      transform: rotate(90deg);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas></canvas>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <script src="../ambient.js"></script>
+  <script src="../bg.js"></script>
+  <script src="../hud.js"></script>
+  <script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = 1080;
+    const H = 1920;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(DPR, DPR);
+
+    const color1 = "#FF006E";
+    // primary accent
+    const color2 = "#3A86FF";
+    // secondary accent
+    const color3 = "#FFBE0B";
+    // tertiary accent
+    const bgColor = "#FFF5F0";
+    // unique light bg for this simulation
+    const strokeColor = "#1A1A2E";
+    // near-black outline
+
+    function drawRetroBg() {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, H);
+
+      // Pattern H: Hexagonal grid
+      ctx.strokeStyle = "rgba(0,0,0,0.05)";
+      ctx.lineWidth = 2;
+      const hexRadius = 50;
+      const hexHeight = Math.sqrt(3) * hexRadius;
+      for (let y = 0; y < H + hexHeight; y += hexHeight) {
+        for (let x = 0; x < W + hexRadius * 1.5; x += hexRadius * 1.5) {
+          const offsetX = (Math.floor(y / hexHeight) % 2) * hexRadius * 0.75;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = Math.PI / 3 * i;
+            const px = x + offsetX + Math.cos(angle) * hexRadius;
+            const py = y + Math.sin(angle) * hexRadius;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 20;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+    }
+
+    function drawFlatRect(x, y, w, h, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.fillRect(x + 8, y + 8, w, h);
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(x, y, w, h);
+    }
+
+    function drawFlatCircle(x, y, r, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(x + 8, y + 8, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    window.hudDraw = function (ctx, width, height) {
+      ctx.save();
+      ctx.font = "900 72px 'Courier New', Courier, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      let text = "RAINBOW CASCADE".toUpperCase();
+      let textY = 120;
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2 + 8, textY + 8);
+      ctx.fillStyle = strokeColor;
+      ctx.fillText(text, width / 2 + 8, textY + 8);
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2, textY);
+      ctx.fillStyle = color1;
+      ctx.fillText(text, width / 2, textY);
+      ctx.fillStyle = bgColor;
+      ctx.fillText(text, width / 2 - 4, textY - 4);
+      ctx.restore();
+    };
+
+    function renderScene() {
+      drawRetroBg();
+      ctx.save();
+      // draw simulation elements using drawFlatCircle / drawFlatRect
+      ctx.restore();
+      if (window.hudDraw) window.hudDraw(ctx, W, H);
+    }
+
+    function loop() {
+      renderScene();
+      requestAnimationFrame(loop);
+    }
+
+    function init() {
+      // setup elements
+      // use anime.js for looping animations
+      requestAnimationFrame(loop);
+    }
+    init();
+    if (window.HUD) window.HUD.init('08', 'Rainbow Cascade');
+    if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+  </script>
+</body>
+
+</html>

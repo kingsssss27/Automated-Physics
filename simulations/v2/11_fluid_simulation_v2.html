@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fluid Simulation v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a0500;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 11 — FLUID SIMULATION v2 — LAVA LAMP
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2, CY = H / 2;
+
+        let particles = [], startTime = performance.now();
+
+        function makeLava() {
+            return {
+                x: Math.random() * W, y: H + 50,
+                vx: (Math.random() - 0.5) * 2, vy: -(1 + Math.random() * 3),
+                r: 50 + Math.random() * 80,
+                hue: 15 + Math.random() * 15,
+                tOffset: Math.random() * 100
+            };
+        }
+        for (let i = 0; i < 12; i++) particles.push(makeLava());
+
+        function drawBlob(b, t) {
+            ctx.save();
+            const wobble = Math.sin(t * 0.001 + b.tOffset) * 15;
+            const r = b.r + wobble;
+            let g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+            g.addColorStop(0, `hsla(${b.hue}, 100%, 60%, 0.8)`);
+            g.addColorStop(0.7, `hsla(${b.hue}, 100%, 40%, 0.5)`);
+            g.addColorStop(1, `hsla(${b.hue}, 100%, 20%, 0)`);
+
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y, r, r * 1.2 + Math.cos(t * 0.002) * 20, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function update() {
+            const t = performance.now();
+            for (let b of particles) {
+                b.x += b.vx + Math.sin(t * 0.001 + b.tOffset) * 0.5;
+                b.y += b.vy;
+
+                // Slow Rise and fall
+                if (b.y < -200) { b.y = H + 200; b.vx = (Math.random() - 0.5) * 2; }
+
+                // Interaction
+                for (let other of particles) {
+                    if (b === other) continue;
+                    let dx = other.x - b.x, dy = other.y - b.y, dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < (b.r + other.r) * 0.8) {
+                        // "Stick/Merge" effect via slight pull
+                        b.vx += dx * 0.0001; b.vy += dy * 0.0001;
+                    }
+                }
+            }
+        }
+
+        function render() {
+            const t = performance.now();
+            ctx.fillStyle = '#100400'; ctx.fillRect(0, 0, W, H);
+
+            // Heat Glow at Bottom
+            let hg = ctx.createLinearGradient(0, H, 0, H - 300);
+            hg.addColorStop(0, 'rgba(255, 60, 0, 0.3)');
+            hg.addColorStop(1, 'transparent');
+            ctx.fillStyle = hg; ctx.fillRect(0, H - 300, W, 300);
+
+            for (let b of particles) drawBlob(b, t);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { update(); render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('11', 'Lava Core Fluid');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

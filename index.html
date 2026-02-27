@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Automation v1.2</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg: #0c0c0c;
+            --accent: #f4f4f4;
+            --muted: #444;
+            --v1: #ff3e00;
+            --v2: #00e0ff;
+            --v3: #F9B208;
+            --card-bg: #141414;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Brutalist Header */
+        header {
+            padding: 80px 5%;
+            border-bottom: 2px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            background: #111;
+        }
+
+        .header-left h1 {
+            font-size: clamp(2rem, 8vw, 6rem);
+            font-weight: 800;
+            line-height: 0.9;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+        }
+
+        .header-right {
+            text-align: right;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        /* Asymmetric Layout */
+        .container {
+            padding: 60px 5%;
+            display: flex;
+            flex-direction: column;
+            gap: 100px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .section-header h2 {
+            font-size: 48px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .section-header .line {
+            height: 2px;
+            flex: 1;
+            background: var(--muted);
+        }
+
+        /* Short Cards */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--muted);
+            padding: 24px;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 160px;
+            /* Short cards */
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            background: var(--accent);
+            color: #000;
+            transform: scale(1.02);
+            border-color: var(--accent);
+        }
+
+        .card-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            opacity: 0.5;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.1;
+            max-width: 80%;
+        }
+
+        .card-tag {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 4px 8px;
+            border: 1px solid currentColor;
+        }
+
+        .v1 .card-tag {
+            color: var(--v1);
+        }
+
+        .v2 .card-tag {
+            color: var(--v2);
+        }
+
+        .v3 .card-tag {
+            color: var(--v3);
+        }
+
+        .card:hover .card-tag {
+            border-color: rgba(0, 0, 0, 0.2);
+            color: rgba(0, 0, 0, 0.8);
+        }
+
+        /* Custom Stats */
+        .stats-grid {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            border-left: 4px solid var(--v2);
+            padding-left: 20px;
+        }
+
+        .stat-val {
+            font-size: 40px;
+            font-weight: 800;
+        }
+
+        .stat-lab {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        footer {
+            padding: 40px 5%;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--muted);
+            border-top: 1px solid #222;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <p style="font-family: 'JetBrains Mono'; color: var(--v2); margin-bottom: 10px;">PROTOTYPE_01_REVISITED</p>
+            <h1>Automated<br>Physics</h1>
+        </div>
+        <div class="header-right">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="count-total">45</div>
+                    <div class="stat-lab">Total Simulations</div>
+                </div>
+                <div class="stat-box" style="border-color: var(--v1);">
+                    <div class="stat-val">1.3</div>
+                    <div class="stat-lab">Current Build</div>
+                </div>
+            </div>
+            <p>1080×1920 · 60FPS · WEB_ENGINE</p>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- VERSION 3 SECTION -->
+        <section class="v3">
+            <div class="section-header">
+                <h2>Version 1.3</h2>
+                <div class="line"></div>
+                <span class="card-num" style="color: var(--v3)">FLAT_PIXEL_SATISFYING</span>
+            </div>
+            <div class="grid" id="v3-grid">
+                <!-- V3 CARDS INJECTED HERE -->
+            </div>
+        </section>
+
+        <!-- VERSION 2 SECTION -->
+        <section class="v2">
+            <div class="section-header">
+                <h2>Version 2.0</h2>
+                <div class="line"></div>
+                <span class="card-num" style="color: var(--v2)">NEW_GEN_DESIGNS</span>
+            </div>
+            <div class="grid" id="v2-grid">
+                <!-- V2 CARDS INJECTED HERE -->
+            </div>
+        </section>
+
+        <!-- VERSION 1 SECTION -->
+        <section class="v1">
+            <div class="section-header">
+                <h2>Version 1.0</h2>
+                <div class="line"></div>
+                <span class="card-num" style="color: var(--v1)">LEGACY_BUILDS</span>
+            </div>
+            <div class="grid" id="v1-grid">
+                <!-- V1 CARDS INJECTED HERE -->
+            </div>
+        </section>
+
+    </div>
+
+    <footer>
+        &copy; 2026 AUTOMATED PHYSICS SYSTEM // ALL_RIGHTS_RESERVED // BAA8C239-DBF4
+    </footer>
+
+    <script>
+        // Fallback arrays (used if data/*.json cannot be fetched)
+        const FALLBACK_V1_SIMS = [
+            { num: '01', title: 'Shrinking Circle', file: 'simulations/v1/01_ball_shrinking_circle_v1.html' },
+            { num: '02', title: 'Multiplying Balls', file: 'simulations/v1/02_ball_multiplying_v1.html' },
+            { num: '03', title: 'Layered Walls', file: 'simulations/v1/03_layered_walls_v1.html' },
+            { num: '04', title: 'Spinning Hexagon', file: 'simulations/v1/04_spinning_hexagon_v1.html' },
+            { num: '05', title: 'Galton Board', file: 'simulations/v1/05_galton_board_v1.html' },
+            { num: '06', title: 'Neon Vortex', file: 'simulations/v1/06_neon_vortex_v1.html' },
+            { num: '07', title: 'Spring Galaxy', file: 'simulations/v1/07_spring_galaxy_v1.html' },
+            { num: '08', title: 'Rainbow Cascade', file: 'simulations/v1/08_rainbow_cascade_v1.html' },
+            { num: '09', title: 'Musical Bounces', file: 'simulations/v1/09_bouncing_ball_song_v1.html' },
+            { num: '10', title: 'Chaos Pendulum', file: 'simulations/v1/10_double_pendulum_v1.html' },
+            { num: '11', title: 'Fluid Physics', file: 'simulations/v1/11_fluid_simulation_v1.html' },
+            { num: '12', title: 'Polygon Matrix', file: 'simulations/v1/12_polygon_collisions_v1.html' },
+            { num: '13', title: 'Marble Race', file: 'simulations/v1/13_marble_race_v1.html' },
+            { num: '14', title: 'Gravity Dance', file: 'simulations/v1/14_gravity_dance_v1.html' },
+            { num: '15', title: 'Color Mixer', file: 'simulations/v1/15_color_mixing_v1.html' }
+        ];
+
+        const FALLBACK_V2_SIMS = [
+            { num: '01', title: 'Brutalist Chrome', file: 'simulations/v2/01_ball_shrinking_circle_v2.html' },
+            { num: '02', title: 'Retro CRT Pixel', file: 'simulations/v2/02_ball_multiplying_v2.html' },
+            { num: '03', title: 'Molten Iron', file: 'simulations/v2/03_layered_walls_v2.html' },
+            { num: '04', title: 'Hologram Prism', file: 'simulations/v2/04_spinning_hexagon_v2.html' },
+            { num: '05', title: 'Blueprint Graph', file: 'simulations/v2/05_galton_board_v2.html' },
+            { num: '06', title: 'Jelly Abyss', file: 'simulations/v2/06_neon_vortex_v2.html' },
+            { num: '07', title: 'Plasma Starfield', file: 'simulations/v2/07_spring_galaxy_v2.html' },
+            { num: '08', title: 'Watercolor Ink', file: 'simulations/v2/08_rainbow_cascade_v2.html' },
+            { num: '09', title: 'Vinyl Record', file: 'simulations/v2/09_bouncing_ball_song_v2.html' },
+            { num: '10', title: 'Calligraphy Ink', file: 'simulations/v2/10_double_pendulum_v2.html' },
+            { num: '11', title: 'Lava Flow', file: 'simulations/v2/11_fluid_simulation_v2.html' },
+            { num: '12', title: 'Origami Fold', file: 'simulations/v2/12_polygon_collisions_v2.html' },
+            { num: '13', title: 'Industrial Copper', file: 'simulations/v2/13_marble_race_v2.html' },
+            { num: '14', title: 'Obsidian Temple', file: 'simulations/v2/14_wrecking_ball_v2.html' },
+            { num: '15', title: 'Liquid Mixer', file: 'simulations/v2/15_color_mixing_v2.html' }
+        ];
+
+        const FALLBACK_V3_SIMS = [
+            { num: '01', title: 'Synchronized Pendulums', file: 'simulations/v3/01_sync_pendulum_v3.html' },
+            { num: '02', title: 'Grid Drops', file: 'simulations/v3/02_grid_drops_v3.html' },
+            { num: '03', title: 'Concentric Polygons', file: 'simulations/v3/03_concentric_polygons_v3.html' },
+            { num: '04', title: 'Elastic Pyramid', file: 'simulations/v3/04_elastic_balls_v3.html' },
+            { num: '05', title: 'Expanding Hexagons', file: 'simulations/v3/05_expanding_hexagons_v3.html' },
+            { num: '06', title: 'Radar Sweep', file: 'simulations/v3/06_radar_sweep_v3.html' },
+            { num: '07', title: 'Domino Cascade', file: 'simulations/v3/07_domino_cascade_v3.html' },
+            { num: '08', title: 'Orbiting Rings', file: 'simulations/v3/08_orbiting_rings_v3.html' },
+            { num: '09', title: 'Color Fill Grid', file: 'simulations/v3/09_color_fill_grid_v3.html' },
+            { num: '10', title: 'Sliding Puzzle', file: 'simulations/v3/10_sliding_puzzle_v3.html' },
+            { num: '11', title: 'Sorting Bars', file: 'simulations/v3/11_sorting_bars_v3.html' },
+            { num: '12', title: 'Sine Wave Dots', file: 'simulations/v3/12_sine_wave_dots_v3.html' },
+            { num: '13', title: 'Spiral Draw', file: 'simulations/v3/13_spiral_draw_v3.html' },
+            { num: '14', title: 'Cascading Stairs', file: 'simulations/v3/14_cascading_stairs_v3.html' },
+            { num: '15', title: 'Geometric Flower', file: 'simulations/v3/15_geometric_flower_v3.html' }
+        ];
+
+        function createCard(sim, version) {
+            const card = document.createElement('a');
+            card.href = sim.file;
+            card.className = 'card';
+            card.target = '_blank';
+            card.innerHTML = `
+                <div class="card-num">T_${sim.num}</div>
+                <div class="card-title">${sim.title}</div>
+                <div class="card-tag">Launch</div>
+            `;
+            return card;
+        }
+
+        const v1Grid = document.getElementById('v1-grid');
+        const v2Grid = document.getElementById('v2-grid');
+        const v3Grid = document.getElementById('v3-grid');
+
+        // Helper to normalize entries from data/*.json
+        function normalizeEntry(e) {
+            // e may be from v1/v2 (has .title and .path) or v3 (has filename_title/readme_title/path)
+            const num = e.id || (e.number ? String(e.number).padStart(2, '0') : (e.filename ? e.filename.slice(0,2) : '00'));
+            const file = e.path || e.file || e.filename || '';
+            const title = e.title || e.readme_title || e.filename_title || (e.filename ? e.filename.replace(/_/g, ' ').replace(/\.html$/i, '') : 'Untitled');
+            return { num, title, file };
+        }
+
+        // Load JSON data files and populate grids. If fetch fails, use fallbacks.
+        async function populateFromData() {
+            let v1 = [], v2 = [], v3 = [];
+            try {
+                const [r1, r2, r3] = await Promise.all([
+                    fetch('data/simulations_v1.json'),
+                    fetch('data/simulations_v2.json'),
+                    fetch('data/simulations_v3.json')
+                ]);
+                if (r1.ok && r2.ok && r3.ok) {
+                    const j1 = await r1.json();
+                    const j2 = await r2.json();
+                    const j3 = await r3.json();
+                    v1 = j1.map(normalizeEntry);
+                    v2 = j2.map(normalizeEntry);
+                    v3 = j3.map(normalizeEntry);
+                } else {
+                    throw new Error('One or more JSON fetches failed');
+                }
+            } catch (err) {
+                console.warn('Falling back to embedded simulation lists:', err);
+                v1 = FALLBACK_V1_SIMS;
+                v2 = FALLBACK_V2_SIMS;
+                v3 = FALLBACK_V3_SIMS;
+            }
+
+            // populate DOM
+            v3.forEach(s => v3Grid.appendChild(createCard(s, 'v3')));
+            v2.forEach(s => v2Grid.appendChild(createCard(s, 'v2')));
+            v1.forEach(s => v1Grid.appendChild(createCard(s, 'v1')));
+
+            // update counts
+            const total = v1.length + v2.length + v3.length;
+            const elTotal = document.getElementById('count-total');
+            if (elTotal) elTotal.textContent = total;
+        }
+
+        // start
+        populateFromData();
+    </script>
+</body>
+
+</html>

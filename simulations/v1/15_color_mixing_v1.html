@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulation 15 - Color Mixing Physics</title>
+
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: #FFF8E1;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    body.rotated canvas {
+      transform: rotate(90deg);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas></canvas>
+
+  <script src="../ambient.js"></script>
+  <script src="../bg.js"></script>
+  <script src="../hud.js"></script>
+
+  <script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const W = 1080;
+    const H = 1920;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(DPR, DPR);
+
+    const BALL_RADIUS = 25;
+    const BALL_COUNT = 30;
+
+    const bgColor = "#FFF8E1";
+    const strokeColor = "#1A1A2E";
+    const color1 = "#FF6F61";
+    const color2 = "#6B5B95";
+    const color3 = "#88B04B";
+
+    // ═══════════════════════════════
+    // Retro Background
+    // ═══════════════════════════════
+    function drawRetroBg() {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(0,0,0,0.05)";
+      ctx.lineWidth = 2;
+
+      const spacing = 80;
+      const amplitude = 20;
+
+      for (let y = 0; y < H; y += spacing) {
+        ctx.beginPath();
+        for (let x = 0; x < W; x += spacing) {
+          const offset = (x / spacing) % 2 === 0 ? amplitude : -amplitude;
+          ctx.lineTo(x, y + offset);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 20;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+    }
+
+    // ═══════════════════════════════
+    // Flat Ball Style
+    // ═══════════════════════════════
+    function drawFlatBall(x, y, r, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(x + 6, y + 6, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    // ═══════════════════════════════
+    // Ball Class
+    // ═══════════════════════════════
+    class Ball {
+      constructor(r, g, b) {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        this.vx = (Math.random() - 0.5) * 12;
+        this.vy = (Math.random() - 0.5) * 12;
+        this.r = r;
+        this.g = g;
+        this.b = b;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < BALL_RADIUS || this.x > W - BALL_RADIUS) {
+          this.vx *= -1;
+        }
+        if (this.y < BALL_RADIUS || this.y > H - BALL_RADIUS) {
+          this.vy *= -1;
+        }
+      }
+
+      draw() {
+        const col = `rgb(${this.r}, ${this.g}, ${this.b})`;
+        drawFlatBall(this.x, this.y, BALL_RADIUS, col);
+      }
+    }
+
+    const balls = [];
+
+    for (let i = 0; i < BALL_COUNT; i++) {
+      if (i < BALL_COUNT / 3) balls.push(new Ball(255, 0, 0));
+      else if (i < (BALL_COUNT / 3) * 2) balls.push(new Ball(0, 255, 0));
+      else balls.push(new Ball(0, 0, 255));
+    }
+
+    // ═══════════════════════════════
+    // Physics + Color Mixing
+    // ═══════════════════════════════
+    function update() {
+      balls.forEach(b1 => {
+        b1.update();
+
+        balls.forEach(b2 => {
+          if (b1 === b2) return;
+
+          const dx = b2.x - b1.x;
+          const dy = b2.y - b1.y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+
+          if (d < BALL_RADIUS * 2) {
+            const avgR = (b1.r + b2.r) / 2;
+            const avgG = (b1.g + b2.g) / 2;
+            const avgB = (b1.b + b2.b) / 2;
+
+            b1.r = b2.r = avgR;
+            b1.g = b2.g = avgG;
+            b1.b = b2.b = avgB;
+          }
+        });
+      });
+    }
+
+    // ═══════════════════════════════
+    // HUD Title
+    // ═══════════════════════════════
+    window.hudDraw = function (ctx, width, height) {
+      ctx.save();
+      ctx.font = "900 72px 'Courier New'";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      let text = "COLOR MIXING PHYSICS";
+      let textY = 120;
+
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2 + 8, textY + 8);
+      ctx.fillStyle = strokeColor;
+      ctx.fillText(text, width / 2 + 8, textY + 8);
+
+      ctx.strokeText(text, width / 2, textY);
+      ctx.fillStyle = color1;
+      ctx.fillText(text, width / 2, textY);
+
+      ctx.fillStyle = bgColor;
+      ctx.fillText(text, width / 2 - 4, textY - 4);
+
+      ctx.restore();
+    };
+
+    // ═══════════════════════════════
+    function renderScene() {
+      drawRetroBg();
+      balls.forEach(b => b.draw());
+      if (window.hudDraw) window.hudDraw(ctx, W, H);
+    }
+
+    function loop() {
+      update();
+      renderScene();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+
+    if (window.HUD) window.HUD.init('15', 'Color Mixing Physics');
+    if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+  </script>
+
+</body>
+</html>

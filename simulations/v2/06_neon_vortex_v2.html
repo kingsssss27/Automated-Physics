@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Vortex v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #E0F7FA;
+            /* Light pastel cyan */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 06 — NEON VORTEX v2 — DEEP OCEAN (BIOLUMINESCENT JELLY)
+        const W = 1080,
+            H = 1920,
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2,
+            CY = H / 2;
+
+        let balls = [],
+            frameCount = 0,
+            startTime = performance.now();
+
+        function makeJelly() {
+            return {
+                x: CX + (Math.random() - 0.5) * W * 0.8,
+                y: CY + (Math.random() - 0.5) * H * 0.8,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                r: 45 + Math.random() * 25,
+                hue: 160 + Math.random() * 60,
+                offsets: Array.from({
+                    length: 12
+                }, () => Math.random() * Math.PI * 2)
+            };
+        }
+        for (let i = 0; i < 15; i++) balls.push(makeJelly());
+
+        function drawJelly(b, t) {
+            ctx.save();
+            // Glow
+            let g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 1.5);
+            g.addColorStop(0, `hsla(${b.hue}, 100%, 70%, 0.4)`);
+            g.addColorStop(1, `hsla(${b.hue}, 100%, 40%, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+
+            // Wobble body
+            const points = 12;
+            for (let i = 0; i <= points; i++) {
+                let a = (i / points) * Math.PI * 2;
+                let wobble = Math.sin(t * 0.003 + b.offsets[i % points]) * 6;
+                let x = b.x + Math.cos(a) * (b.r + wobble);
+                let y = b.y + Math.sin(a) * (b.r + wobble);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.fill();
+
+            // Inner core
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r * 0.4, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${b.hue}, 100%, 85%, 0.5)`;
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        const color1 = '#4DD0E1';
+        const color2 = '#00ACC1';
+        const color3 = '#00838F';
+        const bgColor = '#E0F7FA';
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = color1;
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 20; i++) {
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, i * 50, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function update() {
+            frameCount++;
+            const t = performance.now();
+            // Vortex strength increases over time
+            const elapsed = (t - startTime) / 1000;
+            const vortexStrength = 0.08 + (elapsed / 60) * 0.15;
+            const spiralStrength = 0.1 + (elapsed / 60) * 0.2;
+
+            for (let b of balls) {
+                let dx = CX - b.x,
+                    dy = CY - b.y,
+                    d = Math.sqrt(dx * dx + dy * dy);
+                if (d < 5) d = 5;
+
+                // Pull to center + spiral
+                b.vx += (dx / d) * vortexStrength - (dy / d) * spiralStrength;
+                b.vy += (dy / d) * vortexStrength + (dx / d) * spiralStrength;
+
+                b.x += b.vx;
+                b.y += b.vy;
+                b.vx *= 0.985;
+                b.vy *= 0.985; // drag
+
+                // Collision with "vortex core"
+                if (d < 40) {
+                    const angle = Math.atan2(dy, dx) + Math.PI;
+                    b.vx = Math.cos(angle) * 15;
+                    b.vy = Math.sin(angle) * 15;
+                    b.hue = (b.hue + 40) % 360;
+                }
+            }
+        }
+
+        function render() {
+            drawRetroBg();
+
+            const t = performance.now();
+            ctx.fillStyle = '#000810';
+            ctx.fillRect(0, 0, W, H);
+
+            // Background particles (Marine Snow)
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            for (let i = 0; i < 60; i++) {
+                let x = (Math.sin(i * 123 + t * 0.0005) * W + W) % W;
+                let y = (i * 32 + t * 0.03) % H;
+                ctx.beginPath();
+                ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw Vortex Core
+            ctx.save();
+            let cg = ctx.createRadialGradient(CX, CY, 0, CX, CY, 100);
+            cg.addColorStop(0, 'rgba(0, 255, 255, 0.4)');
+            cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = cg;
+            ctx.beginPath();
+            ctx.arc(CX, CY, 100, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            for (let b of balls) drawJelly(b, t);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            update();
+            render();
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        if (window.HUD) window.HUD.init('06', 'Bioluminescent Jelly');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

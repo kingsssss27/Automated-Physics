@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rainbow Cascade v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #fdfdf5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 08 — RAINBOW CASCADE v2 — WATERCOLOR WASH
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2;
+
+        // Persistent trail canvas for watercolor effect
+        const trailCanvas = document.createElement('canvas');
+        trailCanvas.width = canvas.width; trailCanvas.height = canvas.height;
+        const trailCtx = trailCanvas.getContext('2d');
+        trailCtx.scale(DPR, DPR);
+
+        let balls = [], startTime = performance.now();
+
+        function spawnBall() {
+            return {
+                x: CX + (Math.random() - 0.5) * W * 0.6, y: -50,
+                vx: (Math.random() - 0.5) * 4, vy: 5 + Math.random() * 5,
+                r: 25 + Math.random() * 15,
+                hue: Math.random() * 360,
+                life: 1.0
+            };
+        }
+
+        function drawWatercolorBall(ctx, b) {
+            ctx.save();
+            // Feathered edge for watercolor look
+            let g = ctx.createRadialGradient(b.x, b.y, b.r * 0.2, b.x, b.y, b.r);
+            g.addColorStop(0, `hsla(${b.hue}, 80%, 65%, 0.3)`);
+            g.addColorStop(1, `hsla(${b.hue}, 80%, 65%, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+
+            // Slightly offset core for "pooling" look
+            ctx.beginPath();
+            ctx.arc(b.x + 3, b.y + 3, b.r * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${b.hue}, 70%, 50%, 0.1)`;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function update() {
+            if (balls.length < 15 && Math.random() < 0.1) balls.push(spawnBall());
+
+            for (let i = balls.length - 1; i >= 0; i--) {
+                let b = balls[i];
+                b.x += b.vx; b.y += b.vy;
+                b.vy += 0.15; // Gravity
+
+                // Trail painting
+                drawWatercolorBall(trailCtx, b);
+
+                if (b.y > H + 50) balls.splice(i, 1);
+            }
+
+            // Occasional full fade for the paper to not get too messy
+            trailCtx.globalCompositeOperation = 'destination-out';
+            trailCtx.fillStyle = 'rgba(0,0,0,0.005)';
+            trailCtx.fillRect(0, 0, W, H);
+            trailCtx.globalCompositeOperation = 'source-over';
+        }
+
+        function render() {
+            ctx.fillStyle = '#fdfcf0'; ctx.fillRect(0, 0, W, H);
+
+            // Draw paper texture (subtle dots)
+            ctx.fillStyle = 'rgba(0,0,0,0.02)';
+            for (let i = 0; i < 100; i++) {
+                ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, 1, 0, Math.PI * 2); ctx.fill();
+            }
+
+            ctx.drawImage(trailCanvas, 0, 0, W, H);
+
+            for (let b of balls) drawWatercolorBall(ctx, b);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { update(); render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('08', 'Watercolor Ink');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

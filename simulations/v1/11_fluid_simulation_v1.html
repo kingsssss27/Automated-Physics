@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulation 11 - Fluid Abyss</title>
+
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: #E0F7FA;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    body.rotated canvas {
+      transform: rotate(90deg);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas></canvas>
+
+  <script src="../ambient.js"></script>
+  <script src="../bg.js"></script>
+  <script src="../hud.js"></script>
+
+  <script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const W = 1080;
+    const H = 1920;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(DPR, DPR);
+
+    // 🎨 Flat Retro Palette
+    const color1 = "#4DD0E1";
+    const color2 = "#00ACC1";
+    const color3 = "#00838F";
+    const bgColor = "#E0F7FA";
+    const strokeColor = "#1A1A2E";
+
+    // ═══════════════════════════════
+    // Retro Background
+    // ═══════════════════════════════
+    function drawRetroBg() {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(0,0,0,0.05)";
+      ctx.lineWidth = 2;
+
+      const spacing = 80;
+      const amplitude = 20;
+
+      for (let y = 0; y < H; y += spacing) {
+        ctx.beginPath();
+        for (let x = 0; x < W; x += spacing) {
+          const offset = (x / spacing) % 2 === 0 ? amplitude : -amplitude;
+          ctx.lineTo(x, y + offset);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 20;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+    }
+
+    // ═══════════════════════════════
+    // Flat Circle Style
+    // ═══════════════════════════════
+    function drawFlatCircle(x, y, r, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(x + 8, y + 8, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    // ═══════════════════════════════
+    // Simple Fluid Particle System
+    // ═══════════════════════════════
+    const particles = [];
+
+    for (let i = 0; i < 12; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 2,
+        vy: (Math.random() - 0.5) * 2,
+        r: 40 + Math.random() * 20
+      });
+    }
+
+    function update() {
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+      });
+    }
+
+    // ═══════════════════════════════
+    // HUD Title
+    // ═══════════════════════════════
+    window.hudDraw = function (ctx, width, height) {
+      ctx.save();
+      ctx.font = "900 72px 'Courier New'";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+
+      let text = "FLUID ABYSS";
+      let textY = 120;
+
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2 + 8, textY + 8);
+      ctx.fillStyle = strokeColor;
+      ctx.fillText(text, width / 2 + 8, textY + 8);
+
+      ctx.strokeText(text, width / 2, textY);
+      ctx.fillStyle = color2;
+      ctx.fillText(text, width / 2, textY);
+
+      ctx.fillStyle = bgColor;
+      ctx.fillText(text, width / 2 - 4, textY - 4);
+
+      ctx.restore();
+    };
+
+    // ═══════════════════════════════
+    // Render Scene
+    // ═══════════════════════════════
+    function renderScene() {
+      drawRetroBg();
+
+      particles.forEach(p => {
+        drawFlatCircle(p.x, p.y, p.r, color1);
+      });
+
+      if (window.hudDraw) window.hudDraw(ctx, W, H);
+    }
+
+    function loop() {
+      update();
+      renderScene();
+      requestAnimationFrame(loop);
+    }
+
+    function init() {
+      requestAnimationFrame(loop);
+    }
+
+    init();
+
+    if (window.HUD) window.HUD.init('11', 'Fluid Abyss');
+    if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+  </script>
+</body>
+
+</html>

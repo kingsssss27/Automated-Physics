@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Fill Grid v3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #F4F4EC;
+            display: flex; justify-content: center; align-items: center;
+            width: 100vw; height: 100vh; overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+        }
+        body.rotated canvas {
+            transform: rotate(90deg);
+            max-width: 100vh;
+            max-height: 100vw;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        const W = 1080; const H = 1920;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+
+        let elements = [];
+        const color1 = "#00B8A9";
+        const color2 = "#F8F3D4";
+        const color3 = "#F6416C";
+        const bgColor = "#F4F4EC";
+        const strokeColor = "#282A3A";
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+            
+            // Grid
+            ctx.strokeStyle = "rgba(40,42,58,0.06)";
+            ctx.lineWidth = 4;
+            for(let x=0; x<W; x+=80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+            for(let y=0; y<H; y+=80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+            
+            // Thick border
+            ctx.strokeStyle = strokeColor; ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, W-20, H-20);
+        }
+
+        // Helper to draw a flat pixel-style rect with hard shadow
+        function drawFlatRect(x, y, w, h, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.fillRect(x+8, y+8, w, h);
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.strokeRect(x, y, w, h);
+        }
+
+        // Helper to draw a flat pixel-style circle with hard shadow
+        function drawFlatCircle(x, y, r, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.beginPath(); ctx.arc(x+8, y+8, r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        window.hudDraw = function(ctx, width, height) {
+            ctx.save();
+            // Use larger font for 1080p recording
+            ctx.font = "900 72px 'Courier New', Courier, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            
+            let text = "Color Fill Grid".toUpperCase();
+            let textY = 120;
+            
+            // Hard pixel shadow (thick and slightly offset)
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2 + 8, textY + 8);
+            ctx.fillStyle = strokeColor;
+            ctx.fillText(text, width/2 + 8, textY + 8);
+            
+            // Main text outline
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2, textY);
+            
+            // Main text fill
+            ctx.fillStyle = color1;
+            ctx.fillText(text, width/2, textY);
+            
+            // Inner highlight
+            ctx.fillStyle = bgColor;
+            ctx.fillText(text, width/2 - 4, textY - 4);
+            
+            ctx.restore();
+        };
+
+        function renderScene() {
+            drawRetroBg();
+            ctx.save();
+            
+            elements.forEach(el => {
+                // outer box
+                ctx.strokeStyle = strokeColor; ctx.lineWidth = 4;
+                ctx.strokeRect(el.x, el.y, 75, 75);
+                // inner fill
+                if (el.fillScale > 0) {
+                    let s = 75 * el.fillScale;
+                    let o = (75 - s)/2;
+                    ctx.fillStyle = strokeColor; ctx.fillRect(el.x+o+6, el.y+o+6, s, s);
+                    ctx.fillStyle = el.c; ctx.fillRect(el.x+o, el.y+o, s, s);
+                    ctx.strokeRect(el.x+o, el.y+o, s, s);
+                }
+            });
+        
+            ctx.restore();
+            
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        function init() {
+            
+            let cols = 11, rows = 19;
+            let startX = W/2 - (cols*80)/2 + 2.5;
+            let startY = H/2 - (rows*80)/2 + 2.5; 
+            for(let r=0; r<rows; r++){
+                for(let c=0; c<cols; c++){
+                    elements.push({ x: startX + c*80, y: startY + r*80, fillScale: 0, c: (c+r)%3==0?color1:(c%2?color2:color3) });
+                }
+            }
+            anime({
+                targets: elements, fillScale: 1, delay: anime.stagger(40, {grid: [11, 19], from: 'first'}),
+                easing: 'easeInOutQuad', duration: 800, loop: true, direction: 'alternate', endDelay: 1000
+            });
+        
+            requestAnimationFrame(loop);
+        }
+
+        init();
+        if (window.HUD) window.HUD.init('09', 'Color Fill Grid');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+</html>

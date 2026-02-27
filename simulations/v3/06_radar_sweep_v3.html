@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Sweep v3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #F4F4EC;
+            display: flex; justify-content: center; align-items: center;
+            width: 100vw; height: 100vh; overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+        }
+        body.rotated canvas {
+            transform: rotate(90deg);
+            max-width: 100vh;
+            max-height: 100vw;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        const W = 1080; const H = 1920;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+
+        let elements = [];
+        const color1 = "#3F72AF";
+        const color2 = "#112D4E";
+        const color3 = "#DBE2EF";
+        const bgColor = "#F4F4EC";
+        const strokeColor = "#282A3A";
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+            
+            // Grid
+            ctx.strokeStyle = "rgba(40,42,58,0.06)";
+            ctx.lineWidth = 4;
+            for(let x=0; x<W; x+=80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+            for(let y=0; y<H; y+=80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+            
+            // Thick border
+            ctx.strokeStyle = strokeColor; ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, W-20, H-20);
+        }
+
+        // Helper to draw a flat pixel-style rect with hard shadow
+        function drawFlatRect(x, y, w, h, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.fillRect(x+8, y+8, w, h);
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.strokeRect(x, y, w, h);
+        }
+
+        // Helper to draw a flat pixel-style circle with hard shadow
+        function drawFlatCircle(x, y, r, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.beginPath(); ctx.arc(x+8, y+8, r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        window.hudDraw = function(ctx, width, height) {
+            ctx.save();
+            // Use larger font for 1080p recording
+            ctx.font = "900 72px 'Courier New', Courier, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            
+            let text = "Radar Sweep".toUpperCase();
+            let textY = 120;
+            
+            // Hard pixel shadow (thick and slightly offset)
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2 + 8, textY + 8);
+            ctx.fillStyle = strokeColor;
+            ctx.fillText(text, width/2 + 8, textY + 8);
+            
+            // Main text outline
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2, textY);
+            
+            // Main text fill
+            ctx.fillStyle = color1;
+            ctx.fillText(text, width/2, textY);
+            
+            // Inner highlight
+            ctx.fillStyle = bgColor;
+            ctx.fillText(text, width/2 - 4, textY - 4);
+            
+            ctx.restore();
+        };
+
+        function renderScene() {
+            drawRetroBg();
+            ctx.save();
+            
+            let radarAngle = elements[0].angle;
+            let cx = W/2, cy = H/2; // Centered exactly
+            
+            // Rings
+            for(let i=1; i<elements.length; i++) {
+                let r = elements[i].r;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
+                ctx.strokeStyle = strokeColor; ctx.lineWidth = 4; ctx.stroke();
+                
+                elements[i].dots.forEach(dot => {
+                    // check if radar passed dot
+                    let diff = (radarAngle - dot.a + Math.PI*2) % (Math.PI*2);
+                    let active = diff < 0.5 ? 1 - (diff/0.5) : 0;
+                    
+                    let px = cx + Math.cos(dot.a)*r; let py = cy + Math.sin(dot.a)*r;
+                    let rad = 10 + active*15;
+                    drawFlatCircle(px, py, rad, active > 0 ? color1 : color3);
+                });
+            }
+            
+            // Radar hand
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(radarAngle)*800, cy + Math.sin(radarAngle)*800);
+            ctx.strokeStyle = color1; ctx.lineWidth = 8; ctx.stroke();
+            drawFlatCircle(cx, cy, 25, strokeColor);
+        
+            ctx.restore();
+            
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        function init() {
+            
+            elements.push({ angle: 0 }); // radar line
+            let rings = 6;
+            for(let i=1; i<=rings; i++) {
+                elements.push({ type: 'ring', r: i*130, dots: [] });
+                let dotCount = i*4;
+                for(let d=0; d<dotCount; d++) {
+                    elements[i].dots.push({ a: d*(Math.PI*2)/dotCount, active: 0 });
+                }
+            }
+            anime({ targets: elements[0], angle: Math.PI*2, easing: 'linear', duration: 3000, loop: true });
+        
+            requestAnimationFrame(loop);
+        }
+
+        init();
+        if (window.HUD) window.HUD.init('06', 'Radar Sweep');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+</html>

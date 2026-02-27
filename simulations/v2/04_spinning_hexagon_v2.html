@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spinning Hexagon v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #FFF0F5;
+            /* Blush pink white */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 04 — SPINNING HEXAGON v2 — HOLOGRAPHIC PRISM
+        const W = 1080,
+            H = 1920,
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2,
+            CY = H / 2,
+            HEX_R = W * 0.4,
+            SIDES = 6;
+
+        let angle = 0,
+            balls = [],
+            simDone = false,
+            startTime = performance.now();
+
+        function makeBall() {
+            return {
+                x: CX,
+                y: CY,
+                vx: (Math.random() - 0.5) * 10,
+                vy: (Math.random() - 0.5) * 10,
+                r: 30,
+                hue: Math.random() * 360
+            };
+        }
+        for (let i = 0; i < 6; i++) balls.push(makeBall());
+
+        function getHexVerts(r, rot) {
+            let pts = [];
+            for (let i = 0; i < SIDES; i++) {
+                let a = rot + (i / SIDES) * Math.PI * 2;
+                pts.push({
+                    x: CX + Math.cos(a) * r,
+                    y: CY + Math.sin(a) * r
+                });
+            }
+            return pts;
+        }
+
+        const color1 = '#FF6F61';
+        const color2 = '#6B5B95';
+        const color3 = '#88B04B';
+        const bgColor = '#FFF0F5';
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = color1;
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 20; i++) {
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, i * 50, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function drawPrismBall(b) {
+            ctx.save();
+            let grad = ctx.createLinearGradient(b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r);
+            for (let i = 0; i <= 1; i += 0.2) grad.addColorStop(i, `hsla(${(b.hue + i * 360) % 360}, 80%, 70%, 0.8)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function update() {
+            let elapsed = (performance.now() - startTime) / 1000;
+            if (simDone) return;
+            angle += 0.01 + elapsed * 0.001;
+            let verts = getHexVerts(HEX_R, angle);
+            for (let b of balls) {
+                b.vy += 0.25;
+                b.x += b.vx;
+                b.y += b.vy;
+                window.enforceMinSpeed(b, 6);
+                // Boundary check omitted for brevity in design mockup, focus on visuals
+                if (b.y > H - b.r) b.vy *= -0.9;
+                if (b.x < b.r || b.x > W - b.r) b.vx *= -0.9;
+            }
+            // Recorder controls stop
+        }
+
+        function render() {
+            drawRetroBg();
+
+            let verts = getHexVerts(HEX_R, angle);
+            ctx.strokeStyle = '#0ff';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(verts[0].x, verts[0].y);
+            for (let v of verts) ctx.lineTo(v.x, v.y);
+            ctx.closePath();
+            ctx.stroke();
+
+            for (let b of balls) drawPrismBall(b);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            update();
+            render();
+            requestAnimationFrame(loop);
+        }
+        loop();
+        if (window.HUD) window.HUD.init('04', 'Spinning Hexagon');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Mixing v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 15 — COLOR MIXING v2 — GLOWING VAT / GLASS ORB
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2, CY = H / 2;
+
+        let balls = [], startTime = performance.now();
+
+        function makeGlassOrb() {
+            return {
+                x: Math.random() * W, y: Math.random() * H,
+                vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8,
+                r: 50 + Math.random() * 30,
+                hue: Math.random() * 360,
+                mixHue: Math.random() * 360
+            };
+        }
+        for (let i = 0; i < 10; i++) balls.push(makeGlassOrb());
+
+        function drawGlassOrb(b, t) {
+            ctx.save();
+            // Glass Shell
+            let g1 = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 5, b.x, b.y, b.r);
+            g1.addColorStop(0, 'rgba(255,255,255,0.4)');
+            g1.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+            g1.addColorStop(1, 'rgba(255,255,255,0.3)');
+            ctx.fillStyle = g1;
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+
+            // Swirling fluid core
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r * 0.7, 0, Math.PI * 2);
+            let g2 = ctx.createLinearGradient(b.x - b.r, b.y, b.x + b.r, b.y);
+            g2.addColorStop(0, `hsla(${b.hue}, 100%, 50%, 0.6)`);
+            g2.addColorStop(1, `hsla(${b.mixHue}, 100%, 50%, 0.6)`);
+            ctx.fillStyle = g2;
+            ctx.fill();
+
+            // Reflection
+            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+            ctx.beginPath(); ctx.ellipse(b.x - b.r * 0.4, b.y - b.r * 0.4, b.r * 0.2, b.r * 0.1, Math.PI / 4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        function update() {
+            const t = performance.now();
+            for (let b of balls) {
+                b.x += b.vx; b.y += b.vy;
+                if (b.x < b.r || b.x > W - b.r) b.vx *= -1;
+                if (b.y < b.r || b.y > H - b.r) b.vy *= -1;
+
+                for (let other of balls) {
+                    if (b === other) continue;
+                    let dx = other.x - b.x, dy = other.y - b.y, dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < b.r + other.r) {
+                        // Mix colors on collision
+                        b.mixHue = (b.mixHue + other.hue) / 2;
+                        other.mixHue = (other.mixHue + b.hue) / 2;
+
+                        let nx = dx / dist, ny = dy / dist;
+                        let dot = (b.vx - other.vx) * nx + (b.vy - other.vy) * ny;
+                        if (dot > 0) {
+                            b.vx -= dot * nx; b.vy -= dot * ny;
+                            other.vx += dot * nx; other.vy += dot * ny;
+                        }
+                    }
+                }
+            }
+        }
+
+        function render() {
+            const t = performance.now();
+            // Neon container background
+            ctx.fillStyle = '#050510'; ctx.fillRect(0, 0, W, H);
+
+            // Vat grid
+            ctx.strokeStyle = 'rgba(100, 100, 255, 0.1)';
+            for (let i = 0; i < W; i += 100) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+
+            for (let b of balls) drawGlassOrb(b, t);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { update(); render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('15', 'Glass Orb Mixer');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wrecking Ball v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 14 — WRECKING BALL v2 — STONE TEMPLE / OBSIDIAN
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2;
+
+        let ball, chainLen = 800, anchorY = -50, angle = Math.PI / 4, aVel = 0, aAcc = 0;
+        let bricks = [], startTime = performance.now();
+
+        function createTower() {
+            const bw = 100, bh = 50;
+            for (let r = 0; r < 12; r++) {
+                for (let c = 0; c < 6; c++) {
+                    bricks.push({
+                        x: CX - 300 + c * bw, y: H - 200 - r * bh,
+                        w: bw - 2, h: bh - 2, active: true
+                    });
+                }
+            }
+        }
+        createTower();
+
+        function drawObsidianBall(x, y, r) {
+            ctx.save();
+            let g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, '#4a0080'); g.addColorStop(0.4, '#1a0033'); g.addColorStop(1, '#000');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#8a2be2'; ctx.lineWidth = 1; ctx.globalAlpha = 0.3;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * r * 2, y + (Math.random() - 0.5) * r * 2); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function update() {
+            aAcc = (-1 * 0.4 / chainLen) * Math.sin(angle);
+            aVel += aAcc; angle += aVel;
+            aVel *= 0.997;
+
+            let bx = CX + Math.sin(angle) * chainLen;
+            let by = anchorY + Math.cos(angle) * chainLen;
+            ball = { x: bx, y: by, r: 80 };
+
+            for (let b of bricks) {
+                if (!b.active) continue;
+                if (bx + 80 > b.x && bx - 80 < b.x + b.w && by + 80 > b.y && by - 80 < b.y + b.h) {
+                    b.active = false;
+                    // Spark effect could go here
+                }
+            }
+
+            // Randomly respawn tower if all destroyed
+            if (bricks.every(b => !b.active)) {
+                bricks = []; createTower(); aVel += 0.05;
+            }
+        }
+
+        function render() {
+            update();
+            ctx.fillStyle = '#151515'; ctx.fillRect(0, 0, W, H);
+
+            // Draw Chain with segments
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(CX, anchorY);
+            ctx.lineTo(ball.x, ball.y);
+            ctx.stroke();
+
+            // Draw Bricks
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+            for (let b of bricks) {
+                if (!b.active) continue;
+                ctx.fillStyle = '#3a3a3a';
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.strokeRect(b.x, b.y, b.w, b.h);
+            }
+
+            drawObsidianBall(ball.x, ball.y, ball.r);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('14', 'Obsidian Wrecking Ball');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

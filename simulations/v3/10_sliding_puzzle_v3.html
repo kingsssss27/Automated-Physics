@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sliding Puzzle v3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #F4F4EC;
+            display: flex; justify-content: center; align-items: center;
+            width: 100vw; height: 100vh; overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+        }
+        body.rotated canvas {
+            transform: rotate(90deg);
+            max-width: 100vh;
+            max-height: 100vw;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        const W = 1080; const H = 1920;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+
+        let elements = [];
+        const color1 = "#E84545";
+        const color2 = "#903749";
+        const color3 = "#2B2E4A";
+        const bgColor = "#F4F4EC";
+        const strokeColor = "#282A3A";
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+            
+            // Grid
+            ctx.strokeStyle = "rgba(40,42,58,0.06)";
+            ctx.lineWidth = 4;
+            for(let x=0; x<W; x+=80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+            for(let y=0; y<H; y+=80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+            
+            // Thick border
+            ctx.strokeStyle = strokeColor; ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, W-20, H-20);
+        }
+
+        // Helper to draw a flat pixel-style rect with hard shadow
+        function drawFlatRect(x, y, w, h, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.fillRect(x+8, y+8, w, h);
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.strokeRect(x, y, w, h);
+        }
+
+        // Helper to draw a flat pixel-style circle with hard shadow
+        function drawFlatCircle(x, y, r, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.beginPath(); ctx.arc(x+8, y+8, r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        window.hudDraw = function(ctx, width, height) {
+            ctx.save();
+            // Use larger font for 1080p recording
+            ctx.font = "900 72px 'Courier New', Courier, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            
+            let text = "Sliding Puzzle".toUpperCase();
+            let textY = 120;
+            
+            // Hard pixel shadow (thick and slightly offset)
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2 + 8, textY + 8);
+            ctx.fillStyle = strokeColor;
+            ctx.fillText(text, width/2 + 8, textY + 8);
+            
+            // Main text outline
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2, textY);
+            
+            // Main text fill
+            ctx.fillStyle = color1;
+            ctx.fillText(text, width/2, textY);
+            
+            // Inner highlight
+            ctx.fillStyle = bgColor;
+            ctx.fillText(text, width/2 - 4, textY - 4);
+            
+            ctx.restore();
+        };
+
+        function renderScene() {
+            drawRetroBg();
+            ctx.save();
+            
+            elements.forEach((el, i) => {
+                ctx.save();
+                ctx.translate(el.x + 75, el.y + 75);
+                ctx.rotate(el.rot);
+                drawFlatRect(-70, -70, 140, 140, el.c);
+                ctx.restore();
+            });
+        
+            ctx.restore();
+            
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        function init() {
+            
+            let size = 150;
+            let startX = W/2 - size*1.5;
+            let startY = H/2 - size*1.5; // Centered
+            // Target grid
+            let targets = [];
+            for(let r=0; r<3; r++) {
+                for(let c=0; c<3; c++) {
+                    targets.push({x: startX + c*size, y: startY + r*size});
+                }
+            }
+            // Scrambled start
+            for(let i=0; i<9; i++) {
+                elements.push({ 
+                    x: Math.random()*W*0.6 + 100, 
+                    y: Math.random()*H*0.4 + 200, 
+                    targetX: targets[i].x, targetY: targets[i].y, 
+                    rot: Math.random()*Math.PI, 
+                    c: i%3==0?color1:(i%2?color2:color3) 
+                });
+            }
+            anime({
+                targets: elements, x: el => el.targetX, y: el => el.targetY, rot: 0,
+                delay: anime.stagger(150), easing: 'easeOutElastic(1, .8)', duration: 1500, loop: true, direction: 'alternate', endDelay: 2000
+            });
+        
+            requestAnimationFrame(loop);
+        }
+
+        init();
+        if (window.HUD) window.HUD.init('10', 'Sliding Puzzle');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+</html>

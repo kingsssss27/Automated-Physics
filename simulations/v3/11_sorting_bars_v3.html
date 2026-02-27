@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorting Bars v3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #F4F4EC;
+            display: flex; justify-content: center; align-items: center;
+            width: 100vw; height: 100vh; overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+        }
+        body.rotated canvas {
+            transform: rotate(90deg);
+            max-width: 100vh;
+            max-height: 100vw;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        const W = 1080; const H = 1920;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+
+        let elements = [];
+        const color1 = "#6A2C70";
+        const color2 = "#B83B5E";
+        const color3 = "#F08A5D";
+        const bgColor = "#F4F4EC";
+        const strokeColor = "#282A3A";
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor; ctx.fillRect(0, 0, W, H);
+            
+            // Grid
+            ctx.strokeStyle = "rgba(40,42,58,0.06)";
+            ctx.lineWidth = 4;
+            for(let x=0; x<W; x+=80) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+            for(let y=0; y<H; y+=80) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+            
+            // Thick border
+            ctx.strokeStyle = strokeColor; ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, W-20, H-20);
+        }
+
+        // Helper to draw a flat pixel-style rect with hard shadow
+        function drawFlatRect(x, y, w, h, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.fillRect(x+8, y+8, w, h);
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.strokeRect(x, y, w, h);
+        }
+
+        // Helper to draw a flat pixel-style circle with hard shadow
+        function drawFlatCircle(x, y, r, col) {
+            ctx.fillStyle = strokeColor;
+            ctx.beginPath(); ctx.arc(x+8, y+8, r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        window.hudDraw = function(ctx, width, height) {
+            ctx.save();
+            // Use larger font for 1080p recording
+            ctx.font = "900 72px 'Courier New', Courier, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            
+            let text = "Sorting Bars".toUpperCase();
+            let textY = 120;
+            
+            // Hard pixel shadow (thick and slightly offset)
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2 + 8, textY + 8);
+            ctx.fillStyle = strokeColor;
+            ctx.fillText(text, width/2 + 8, textY + 8);
+            
+            // Main text outline
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = strokeColor;
+            ctx.strokeText(text, width/2, textY);
+            
+            // Main text fill
+            ctx.fillStyle = color1;
+            ctx.fillText(text, width/2, textY);
+            
+            // Inner highlight
+            ctx.fillStyle = bgColor;
+            ctx.fillText(text, width/2 - 4, textY - 4);
+            
+            ctx.restore();
+        };
+
+        function renderScene() {
+            drawRetroBg();
+            ctx.save();
+            
+            let baseY = H/2 + 300; // Still keep on lower half for physics grounded feel
+            elements.forEach(el => {
+                drawFlatRect(el.x, baseY - el.h, 60, el.h, el.c);
+            });
+            // draw base line centered
+            ctx.fillStyle = strokeColor; ctx.fillRect(W/2 - 400, baseY+8, 800, 20);
+        
+            ctx.restore();
+            
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() {
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        function init() {
+            
+            let count = 12; let barW = 60; 
+            let startX = W/2 - ((count * (barW+15)) - 15) / 2; // Centered exactly
+            for(let i=0; i<count; i++) {
+                let h = 100 + Math.random()*400;
+                elements.push({ id: i, startX: startX + i*(barW+15), x: startX + i*(barW+15), h: h, targetX: 0, c: i%2?color1:color3 });
+            }
+            // Sort elements by height to find targets
+            let sorted = [...elements].sort((a,b) => a.h - b.h);
+            sorted.forEach((el, index) => {
+                elements.find(e => e.id === el.id).targetX = startX + index*(barW+15);
+            });
+
+            anime({
+                targets: elements, x: el => el.targetX, delay: anime.stagger(100),
+                easing: 'easeInOutBack', duration: 1200, loop: true, direction: 'alternate', endDelay: 2000
+            });
+        
+            requestAnimationFrame(loop);
+        }
+
+        init();
+        if (window.HUD) window.HUD.init('11', 'Sorting Bars');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+</html>

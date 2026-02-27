@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation 01</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #F4F4EC;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="simulationCanvas"></canvas>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        const canvas = document.getElementById('simulationCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = 1080;
+        const H = 1920;
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+
+        const color1 = "#FC3A52";
+        const color2 = "#08D9D6";
+        const color3 = "#F9B208";
+        const bgColor = "#F4F4EC";
+        const strokeColor = "#1A1A2E";
+
+        function drawRetroBg() {
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.lineWidth = 1;
+
+            // Square grid pattern
+            for (let x = 0; x < W; x += 80) {
+                for (let y = 0; y < H; y += 80) {
+                    ctx.strokeRect(x, y, 80, 80);
+                }
+            }
+
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, W - 20, H - 20);
+        }
+
+        const { Engine, Runner, Bodies, World, Events, Composite } = Matter;
+        const engine = Engine.create({
+            gravity: { x: 0, y: 1 },
+            enableSleeping: true
+        });
+        const runner = Runner.create();
+        Runner.run(runner, engine);
+
+        engine.positionIterations = 6;
+        engine.velocityIterations = 4;
+        engine.constraintIterations = 2;
+
+        const ball = Bodies.circle(W / 2, H / 4, 30, {
+            restitution: 0.8,
+            friction: 0.01,
+            density: 0.002,
+            label: 'ball'
+        });
+
+        const ground = Bodies.rectangle(W / 2, H - 50, W, 100, {
+            isStatic: true,
+            friction: 0.5,
+            label: 'ground'
+        });
+
+        World.add(engine.world, [ball, ground]);
+
+        Events.on(engine, 'afterUpdate', () => {
+            Composite.allBodies(engine.world).forEach(body => {
+                if (!body.isStatic &&
+                    (body.position.y > H + 200 ||
+                     body.position.x < -200 ||
+                     body.position.x > W + 200)) {
+                    World.remove(engine.world, body);
+                }
+            });
+        });
+
+        Events.on(engine, 'collisionStart', (event) => {
+            event.pairs.forEach(pair => {
+                const speed = pair.collision.depth;
+                if (speed > 1.5) {
+                    const pitch = 200 + Math.min(speed * 40, 600);
+                    playBounceSound(pitch);
+                }
+            });
+        });
+
+        const bounceSynth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.05 }
+        }).toDestination();
+        bounceSynth.volume.value = -8;
+
+        function playBounceSound(ballY) {
+            const SCALE = ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5"];
+            const idx = Math.floor((1 - ballY / H) * SCALE.length);
+            const note = SCALE[Math.max(0, Math.min(SCALE.length - 1, idx))];
+            bounceSynth.triggerAttackRelease(note, "32n");
+        }
+
+        function renderScene() {
+            drawRetroBg();
+            ctx.save();
+
+            Composite.allBodies(engine.world).forEach(body => {
+                if (body.isStatic) {
+                    ctx.fillStyle = strokeColor;
+                    ctx.fillRect(body.position.x - body.bounds.max.x / 2, body.position.y - body.bounds.max.y / 2, body.bounds.max.x, body.bounds.max.y);
+                } else {
+                    drawFlatCircle(body.position.x, body.position.y, body.circleRadius || 15, body.render?.fillStyle || color1);
+                }
+            });
+
+            ctx.restore();
+        }
+
+        function loop() {
+            renderScene();
+            requestAnimationFrame(loop);
+        }
+
+        async function init() {
+            document.addEventListener('click', async () => {
+                await Tone.start();
+            }, { once: true });
+
+            requestAnimationFrame(loop);
+        }
+
+        init();
+    </script>
+</body>
+</html>

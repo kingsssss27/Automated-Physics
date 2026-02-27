@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+automation_profile/
+exports/
+*.mp4
+*.json
+*.backup.json

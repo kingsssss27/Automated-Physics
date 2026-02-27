@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V2 - Chain Swing Collision</title>
+
+<style>
+body {
+  margin: 0;
+  background: #F4F4EC;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  font-family: 'Courier New', Courier, monospace;
+}
+canvas {
+  display: block;
+  max-width: 100vw;
+  max-height: 100vh;
+  object-fit: contain;
+}
+body.rotated canvas {
+  transform: rotate(90deg);
+}
+</style>
+</head>
+
+<body>
+<canvas></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script src="../ambient.js"></script>
+<script src="../bg.js"></script>
+<script src="../hud.js"></script>
+
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+
+const W = 1080;
+const H = 1920;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * DPR;
+canvas.height = H * DPR;
+canvas.style.width = W + 'px';
+canvas.style.height = H + 'px';
+ctx.scale(DPR, DPR);
+
+const color1 = "#FC3A52";
+const color2 = "#08D9D6";
+const color3 = "#F9B208";
+const bgColor = "#F4F4EC";
+const strokeColor = "#282A3A";
+
+function drawRetroBg() {
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(40,42,58,0.06)";
+  ctx.lineWidth = 4;
+  const spacing = 80;
+
+  for (let x = 0; x < W; x += spacing) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 0; y < H; y += spacing) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 20;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+}
+
+function drawFlatRect(x, y, w, h, col) {
+  ctx.fillStyle = strokeColor;
+  ctx.fillRect(x + 8, y + 8, w, h);
+
+  ctx.fillStyle = col;
+  ctx.fillRect(x, y, w, h);
+
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = strokeColor;
+  ctx.strokeRect(x, y, w, h);
+}
+
+function drawFlatCircle(x, y, r, col) {
+  ctx.fillStyle = strokeColor;
+  ctx.beginPath();
+  ctx.arc(x + 8, y + 8, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = strokeColor;
+  ctx.stroke();
+}
+
+const elements = [];
+
+function init() {
+
+  const pivotY = 400;
+
+  elements.push({ angle: -30, length: 600, color: color1 });
+  elements.push({ angle: 30, length: 600, color: color2 });
+
+  elements.forEach((el, i) => {
+    anime({
+      targets: el,
+      angle: i === 0 ? 30 : -30,
+      duration: 2000,
+      easing: "easeInOutSine",
+      direction: "alternate",
+      loop: true
+    });
+  });
+
+  requestAnimationFrame(loop);
+}
+
+window.hudDraw = function(ctx, width, height) {
+  const text = "CHAIN SWING COLLISION".toUpperCase();
+  const y = 120;
+
+  ctx.font = "900 72px 'Courier New'";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = strokeColor;
+  ctx.strokeText(text, width/2 + 8, y + 8);
+
+  ctx.strokeText(text, width/2, y);
+
+  ctx.fillStyle = color1;
+  ctx.fillText(text, width/2, y);
+
+  ctx.fillStyle = bgColor;
+  ctx.fillText(text, width/2 - 4, y - 4);
+};
+
+function renderScene() {
+  drawRetroBg();
+  ctx.save();
+
+  const pivotX1 = W/2 - 250;
+  const pivotX2 = W/2 + 250;
+  const pivotY = 400;
+
+  elements.forEach((el, i) => {
+    const pivotX = i === 0 ? pivotX1 : pivotX2;
+
+    const rad = el.angle * Math.PI / 180;
+    const x = pivotX + Math.sin(rad) * el.length;
+    const y = pivotY + Math.cos(rad) * el.length;
+
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    drawFlatCircle(x, y, 70, el.color);
+  });
+
+  ctx.restore();
+
+  if (window.hudDraw) window.hudDraw(ctx, W, H);
+}
+
+function loop() {
+  renderScene();
+  requestAnimationFrame(loop);
+}
+
+init();
+
+if (window.HUD) window.HUD.init('02', 'Chain Swing Collision');
+if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+</script>
+</body>
+</html>

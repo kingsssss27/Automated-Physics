@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulation 07 - Spring Galaxy</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      background: #FAF0FF;
+      /* lavender frost */
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    body.rotated canvas {
+      transform: rotate(90deg);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas></canvas>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+  <script src="../ambient.js"></script>
+  <script src="../bg.js"></script>
+  <script src="../hud.js"></script>
+  <script>
+    const canvas = document.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = 1080;
+    const H = 1920;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(DPR, DPR);
+
+    const color1 = "#C77DFF";
+    // primary accent
+    const color2 = "#06D6A0";
+    // secondary accent
+    const color3 = "#FF9F1C";
+    // tertiary accent
+    const bgColor = "#FAF0FF";
+    // unique light bg for this simulation
+    const strokeColor = "#1A1A2E";
+    // near-black outline
+
+    function drawRetroBg() {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, H);
+
+      // Pattern G: Cross-hatch (both diagonal directions)
+      ctx.strokeStyle = "rgba(0,0,0,0.04)";
+      ctx.lineWidth = 2;
+      for (let x = -H; x < W; x += 80) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + H, H);
+        ctx.stroke();
+      }
+      for (let x = 0; x < W + H; x += 80) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x - H, H);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 20;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+    }
+
+    function drawFlatRect(x, y, w, h, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.fillRect(x + 8, y + 8, w, h);
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(x, y, w, h);
+    }
+
+    function drawFlatCircle(x, y, r, col) {
+      ctx.fillStyle = strokeColor;
+      ctx.beginPath();
+      ctx.arc(x + 8, y + 8, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    window.hudDraw = function (ctx, width, height) {
+      ctx.save();
+      ctx.font = "900 72px 'Courier New', Courier, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      let text = "SPRING GALAXY".toUpperCase();
+      let textY = 120;
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2 + 8, textY + 8);
+      ctx.fillStyle = strokeColor;
+      ctx.fillText(text, width / 2 + 8, textY + 8);
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = strokeColor;
+      ctx.strokeText(text, width / 2, textY);
+      ctx.fillStyle = color1;
+      ctx.fillText(text, width / 2, textY);
+      ctx.fillStyle = bgColor;
+      ctx.fillText(text, width / 2 - 4, textY - 4);
+      ctx.restore();
+    };
+
+    function renderScene() {
+      drawRetroBg();
+      ctx.save();
+      // draw simulation elements using drawFlatCircle / drawFlatRect
+      ctx.restore();
+      if (window.hudDraw) window.hudDraw(ctx, W, H);
+    }
+
+    function loop() {
+      renderScene();
+      requestAnimationFrame(loop);
+    }
+
+    function init() {
+      // setup elements
+      // use anime.js for looping animations
+      requestAnimationFrame(loop);
+    }
+    init();
+    if (window.HUD) window.HUD.init('07', 'Spring Galaxy');
+    if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+  </script>
+</body>
+
+</html>

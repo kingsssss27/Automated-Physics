@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marble Race v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 13 — MARBLE RACE v2 — INDUSTRIAL COPPER
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2;
+
+        let marbles = [], frameCount = 0, startTime = performance.now();
+        const COLORS = ['#cd7f32', '#b87333', '#a0522d', '#704214']; // coppers
+
+        function spawnMarble(i) {
+            return {
+                x: CX + (i - 1.5) * 80, y: -50,
+                vx: 0, vy: 5 + Math.random() * 2,
+                r: 30, color: COLORS[i % COLORS.length]
+            };
+        }
+        for (let i = 0; i < 4; i++) marbles.push(spawnMarble(i));
+
+        function drawSteelMarble(m) {
+            ctx.save();
+            let g = ctx.createRadialGradient(m.x - 8, m.y - 8, 4, m.x, m.y, m.r);
+            g.addColorStop(0, '#fff'); g.addColorStop(0.3, m.color); g.addColorStop(1, '#222');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.restore();
+        }
+
+        function update() {
+            for (let m of marbles) {
+                m.vy += 0.25; m.x += m.vx; m.y += m.vy;
+
+                // Obstacles
+                const rowH = 300;
+                for (let i = 1; i < 6; i++) {
+                    const rowY = i * rowH;
+                    if (Math.abs(m.y - rowY) < m.r + 10) {
+                        const pegX = (Math.floor(m.x / 150) * 150) + 75;
+                        let dx = m.x - pegX, dy = m.y - rowY, d = Math.sqrt(dx * dx + dy * dy);
+                        if (d < m.r + 15) {
+                            m.vx += (dx / d) * 5; m.vy = -Math.abs(m.vy) * 0.5;
+                        }
+                    }
+                }
+
+                if (m.x < m.r || m.x > W - m.r) m.vx *= -1;
+                if (m.y > H + 100) { m.y = -100; m.vy = 5; m.vx = 0; }
+            }
+        }
+
+        function render() {
+            ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+
+            // Copper Pipe Grid
+            ctx.strokeStyle = '#b87333'; ctx.lineWidth = 15;
+            ctx.globalAlpha = 0.2;
+            for (let i = 0; i < W; i += 200) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+            ctx.globalAlpha = 1;
+
+            for (let m of marbles) drawSteelMarble(m);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { update(); render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('13', 'Steel Bearing Race');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>

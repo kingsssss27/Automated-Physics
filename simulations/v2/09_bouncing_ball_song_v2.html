@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Ball Song v2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1510;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <script src="../ambient.js"></script>
+    <script src="../bg.js"></script>
+    <script src="../hud.js"></script>
+    <script>
+        // 09 — BOUNCING BALL SONG v2 — VINYL RECORD
+        const W = 1080, H = 1920, DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        canvas.width = W * DPR; canvas.height = H * DPR;
+        canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+        ctx.scale(DPR, DPR);
+        const CX = W / 2, CY = H / 2;
+
+        let ball, notes = [], frameCount = 0, startTime = performance.now();
+        const PENTATONIC = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]; // C4 D4 E4 G4 A4 C5
+
+        function resetSim() {
+            ball = { x: CX, y: CY - 500, vx: 7, vy: 0, r: 60, rotation: 0 };
+        }
+        resetSim();
+
+        function playNote(freq) {
+            const ac = window.getAudioCtx && window.getAudioCtx();
+            if (!ac) return;
+            try {
+                const o = ac.ctx.createOscillator(), g = ac.ctx.createGain();
+                o.connect(g); g.connect(ac.destination);
+                o.type = 'sine'; o.frequency.value = freq;
+                g.gain.setValueAtTime(0.3, ac.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ac.ctx.currentTime + 0.6);
+                o.start(); o.stop(ac.ctx.currentTime + 0.65);
+            } catch (e) { }
+        }
+
+        function drawVinyl(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.rotation);
+
+            // Outer Disc
+            ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = '#111'; ctx.fill();
+
+            // Grooves
+            ctx.strokeStyle = '#222'; ctx.lineWidth = 1;
+            for (let i = 5; i < b.r - 10; i += 5) {
+                ctx.beginPath(); ctx.arc(0, 0, i, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            // Center Label
+            ctx.beginPath(); ctx.arc(0, 0, b.r * 0.35, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffcc00'; ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#111'; ctx.fill();
+
+            ctx.restore();
+        }
+
+        function update() {
+            frameCount++;
+            ball.vy += 0.35; // Gravity
+            ball.x += ball.vx; ball.y += ball.vy;
+            ball.rotation += ball.vx * 0.01;
+
+            let hit = false;
+            if (ball.x < ball.r || ball.x > W - ball.r) { ball.vx *= -1; hit = true; }
+            if (ball.y < ball.r || ball.y > H - ball.r) { ball.vy *= -0.95; ball.y = H - ball.r; hit = true; }
+
+            if (hit) {
+                const note = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)];
+                playNote(note);
+                notes.push({ x: ball.x, y: ball.y, r: 0, alpha: 1 });
+            }
+
+            for (let i = notes.length - 1; i >= 0; i--) {
+                notes[i].r += 4; notes[i].alpha -= 0.02;
+                if (notes[i].alpha <= 0) notes.splice(i, 1);
+            }
+        }
+
+        function render() {
+            // Lo-fi Warm Background
+            ctx.fillStyle = '#2a221a'; ctx.fillRect(0, 0, W, H);
+
+            // Subtle grain
+            ctx.fillStyle = 'rgba(0,0,0,0.03)';
+            for (let i = 0; i < 300; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+
+            // Note Ripples
+            for (let n of notes) {
+                ctx.strokeStyle = `rgba(255, 204, 0, ${n.alpha})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            drawVinyl(ball);
+
+            if (window.hudDraw) window.hudDraw(ctx, W, H);
+        }
+
+        function loop() { update(); render(); requestAnimationFrame(loop); }
+        loop();
+
+        if (window.HUD) window.HUD.init('09', 'Vinyl Record Song');
+        if (window.initRecordingStudio) window.initRecordingStudio(canvas);
+    </script>
+</body>
+
+</html>
